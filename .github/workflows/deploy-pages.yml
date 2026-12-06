@@ -36,12 +36,26 @@ jobs:
           cp main.py make_a_wish.py "$APP_DIR/"
           echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
       - name: Build browser game
-        run: python -m pygbag --build --title "Birthday Wish" "$APP_DIR"
-      - name: Point BrowserFS to the published runtime asset
+        run: python -m pygbag --build --title "Birthday Wish" --ume_block 0 "$APP_DIR"
+      - name: Patch browser runtime and hide startup overlays
         run: |
           INDEX="$APP_DIR/build/web/index.html"
           sed -i -E 's#https://pygame-web.github.io/cdn/[^"]*/browserfs\.min\.js#https://pygame-web.github.io/archives/0.9/browserfs.min.js#g' "$INDEX"
           grep -Fq 'https://pygame-web.github.io/archives/0.9/browserfs.min.js' "$INDEX"
+          python - "$INDEX" <<'PY'
+          import sys
+          from pathlib import Path
+
+          index = Path(sys.argv[1])
+          html = index.read_text(encoding="utf-8")
+          if "ume_block : 0" not in html:
+              raise SystemExit("Pygbag user-engagement blocking is still enabled")
+          marker = "</style>"
+          if marker not in html:
+              raise SystemExit("Could not find generated page stylesheet")
+          html = html.replace(marker, "#infobox, #transfer { display: none !important; }\n" + marker, 1)
+          index.write_text(html, encoding="utf-8")
+          PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
