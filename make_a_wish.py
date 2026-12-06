@@ -927,7 +927,7 @@ class Game:
         self.clock = pygame.time.Clock()
         self.nr = np.random.default_rng()
         self.build_assets()
-        self.reset("title")
+        self.reset("intro" if sys.platform == "emscripten" else "title")
 
     # ------------------------------------------------------------------ assets
     def build_assets(self):
