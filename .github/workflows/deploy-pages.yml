@@ -37,6 +37,11 @@ jobs:
           echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
       - name: Build browser game
         run: python -m pygbag --build --title "Birthday Wish" "$APP_DIR"
+      - name: Point BrowserFS to the published runtime asset
+        run: |
+          INDEX="$APP_DIR/build/web/index.html"
+          sed -i -E 's#https://pygame-web.github.io/cdn/[^"]*/browserfs\.min\.js#https://pygame-web.github.io/archives/0.9/browserfs.min.js#g' "$INDEX"
+          grep -Fq 'https://pygame-web.github.io/archives/0.9/browserfs.min.js' "$INDEX"
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
